@@ -42,26 +42,38 @@ function allowanceText(model, plan) {
     return `Allowance: ${value}/mo (${plan})`;
 }
 
-// Free (0-price) models take part in the ranking and sort to the top; no separate section.
-// The API has no promotion expiry field: go.featured is the only "highlighted" signal,
-// so it drives the badge and ordering, but there is never a countdown or end date.
+// Pick the N cheapest chat models first, then bump the featured ones among them
+// to the top. Free (0-price) models take part in the ranking and sort to the top;
+// no separate section. The API has no promotion expiry field: go.featured is the
+// only "highlighted" signal, so it drives the badge and ordering, but there is
+// never a countdown or end date.
 function rankModels(models, maxModels) {
     const chat = Array.isArray(models) ? models.filter(m => m.type === 'chat') : [];
-    return chat
+    const cheapest = chat
         .map(model => ({model, price: effectivePrice(model)}))
+        .sort((a, b) => a.price - b.price)
+        .slice(0, maxModels);
+    return cheapest
         .sort((a, b) => {
             const featured =
                 Number(!!b.model.go?.featured) - Number(!!a.model.go?.featured);
             return featured !== 0 ? featured : a.price - b.price;
         })
-        .slice(0, maxModels)
         .map(entry => entry.model);
 }
 
 const ModelRow = GObject.registerClass(
 class ModelRow extends PopupMenu.PopupBaseMenuItem {
     _init(model, plan, stale, onCopy) {
-        super._init({style_class: 'opencode-model-row'});
+        // Use a child button for clicks instead of the item's activate signal:
+        // activating a PopupBaseMenuItem closes the whole menu, which would hide
+        // the "Copied ..." toast before it can be read.
+        super._init({
+            style_class: 'opencode-model-row',
+            reactive: false,
+            activate: false,
+            hover: false,
+        });
         this._model = model;
         this._onCopy = onCopy;
 
@@ -96,11 +108,16 @@ class ModelRow extends PopupMenu.PopupBaseMenuItem {
         }));
         column.add_child(bottom);
 
-        this.add_child(column);
-        this.connect('activate', () => {
+        const button = new St.Button({
+            child: column,
+            x_expand: true,
+            can_focus: true,
+        });
+        button.connect('clicked', () => {
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._model.id);
             this._onCopy(this._model.id);
         });
+        this.add_child(button);
     }
 });
 

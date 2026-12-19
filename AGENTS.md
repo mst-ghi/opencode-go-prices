@@ -22,6 +22,7 @@ The former `opencode-gnome-extension-spec.md` was a one-off build spec. Its usef
 - `stylesheet.css` — popup and panel styling.
 - `schemas/org.gnome.shell.extensions.opencode-go-prices.gschema.xml` — the only schema definition.
 - `README.md` — user-facing docs and developer workflow.
+- `logo.png` — 512×512 documentation asset shown at the top of `README.md`. Never use it as the live panel icon; the indicator stays the theme-aware `starred-symbolic`. TODO: upload it in the `extensions.gnome.org` submission icon field.
 - `.gitignore` — ignores `*.shell-extension.zip` and `schemas/gschemas.compiled`.
 
 ## API facts (verified 2026-12-19; re-check with curl if behavior changes)
@@ -36,6 +37,7 @@ GET https://opencode.ai/inference/go/v1/models
 - `cost.multipliers` are time-of-day factors, not dated promotions; intentionally ignored.
 - The catalog contains embedding models (`text-embedding-3-small`, etc.). Always filter `type === "chat"` before ranking.
 - Free models participate in ranking and sort to the top; do not create a separate section.
+- Ranking: pick the N lowest-effective-price chat models first, then reorder only that fixed set so `go.featured` models come first (each group still price-ascending). Featured status never adds a model outside the cheapest N.
 - Effective price: `input * 0.75 + output * 0.25`, constants at top of `extension.js`.
 - Panel icon is `starred-symbolic`; `tag-outline-symbolic` is not in the default Adwaita symbolic set on GNOME 48.
 
@@ -47,6 +49,7 @@ GET https://opencode.ai/inference/go/v1/models
 - Render the last successful cache with a `STALE` marker on refresh failure; show a loading state only when no cache exists.
 - Reuse the cache for non-forced refreshes within `REFETCH_THROTTLE_SECONDS` (60).
 - Keep `rankModels`, `effectivePrice`, `priceText`, and `allowanceText` as small pure helpers so they are easy to test.
+- Wire row clicks through a child `St.Button` `'clicked'` signal, not the `PopupBaseMenuItem` `activate` signal; activating the item closes the popup and hides the copy toast.
 - Do not edit generated files (`schemas/gschemas.compiled`, `*.shell-extension.zip`, `target/`-style artifacts) by hand.
 
 ## Verification gates
