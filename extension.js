@@ -42,15 +42,22 @@ function allowanceText(model, plan) {
     return `Allowance: ${value}/mo (${plan})`;
 }
 
-// Pick the N cheapest chat models first, then bump the featured ones among them
-// to the top. Free (0-price) models take part in the ranking and sort to the top;
-// no separate section. The API has no promotion expiry field: go.featured is the
-// only "highlighted" signal, so it drives the badge and ordering, but there is
-// never a countdown or end date.
-function rankModels(models, maxModels) {
+// Tabs: FREE is effectivePrice === 0, NOT FREE is effectivePrice > 0.
+// For the selected tab, pick the N cheapest chat models first, then bump the
+// featured ones among them to the top. The API has no promotion expiry field:
+// go.featured is the only "highlighted" signal, so it drives the badge and
+// ordering, but there is never a countdown or end date.
+function rankModels(models, maxModels, tab = 'all') {
     const chat = Array.isArray(models) ? models.filter(m => m.type === 'chat') : [];
-    const cheapest = chat
-        .map(model => ({model, price: effectivePrice(model)}))
+    const priced = chat.map(model => ({model, price: effectivePrice(model)}));
+    const scoped = priced.filter(({price}) => {
+        if (tab === 'free')
+            return price === 0;
+        if (tab === 'paid')
+            return price > 0;
+        return true;
+    });
+    const cheapest = scoped
         .sort((a, b) => a.price - b.price)
         .slice(0, maxModels);
     return cheapest
@@ -137,6 +144,8 @@ class Indicator extends PanelMenu.Button {
         this._autoRefreshId = 0;
         this._toastSourceId = 0;
         this._settingsChangedId = 0;
+        this._activeTab = 'free';
+        this._tabButtons = {};
 
         this.add_child(new St.Icon({
             icon_name: PANEL_ICON_NAME,
@@ -189,6 +198,26 @@ class Indicator extends PanelMenu.Button {
         this.menu.addMenuItem(header);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
+        const tabs = new PopupMenu.PopupBaseMenuItem({
+            activate: false,
+            reactive: false,
+            hover: false,
+        });
+        for (const [tab, label] of [['free', 'FREE'], ['paid', 'NOT FREE']]) {
+            const button = new St.Button({
+                child: new St.Label({text: label}),
+                style_class: `opencode-tab${
+                    tab === this._activeTab ? ' opencode-tab-active' : ''}`,
+                x_expand: true,
+                can_focus: true,
+            });
+            button.connect('clicked', () => this._setTab(tab));
+            this._tabButtons[tab] = button;
+            tabs.add_child(button);
+        }
+        this.menu.addMenuItem(tabs);
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
         this._modelsSection = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._modelsSection);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -206,6 +235,19 @@ class Indicator extends PanelMenu.Button {
         footer.connect('activate', () =>
             Gio.AppInfo.launch_default_for_uri(CONSOLE_URL, null));
         this.menu.addMenuItem(footer);
+    }
+
+    _setTab(tab) {
+        if (this._activeTab === tab)
+            return;
+        this._activeTab = tab;
+        for (const [name, button] of Object.entries(this._tabButtons)) {
+            if (name === tab)
+                button.add_style_class_name('opencode-tab-active');
+            else
+                button.remove_style_class_name('opencode-tab-active');
+        }
+        this._renderFromCache();
     }
 
     _messageRow(text, withRetry) {
@@ -246,11 +288,11 @@ class Indicator extends PanelMenu.Button {
         this._updatedLabel.text = 'Update failed';
     }
 
-    _showModels(models, stale) {
+    _showModels(models, stale, emptyMessage = 'No chat models available') {
         this._modelsSection.removeAll();
         if (models.length === 0) {
             this._modelsSection.addMenuItem(
-                this._messageRow('No chat models available', false));
+                this._messageRow(emptyMessage, false));
             return;
         }
         const plan = this._settings.get_string('plan');
@@ -291,12 +333,17 @@ class Indicator extends PanelMenu.Button {
     _renderFromCache(stale = false) {
         if (!this._cache)
             return;
-        const ranked = rankModels(this._cache.models, this._settings.get_int('max-models'));
-        this._showModels(ranked, stale);
+        const maxModels = this._settings.get_int('max-models');
+        const ranked = rankModels(this._cache.models, maxModels, this._activeTab);
+        const emptyMessage = this._activeTab === 'free'
+            ? 'No free chat models available'
+            : 'No paid chat models available';
+        this._showModels(ranked, stale, emptyMessage);
         this._updatedLabel.text =
             `${this._formatUpdated(this._cache.at)}${stale ? ' (stale)' : ''}`;
 
-        const cheapest = ranked[0];
+        // The panel price follows the overall cheapest chat model, not the tab.
+        const cheapest = rankModels(this._cache.models, maxModels)[0];
         this._priceLabel.text =
             this._settings.get_boolean('show-price-in-panel') && cheapest
                 ? `$${effectivePrice(cheapest).toFixed(2)}`

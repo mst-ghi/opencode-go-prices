@@ -4,16 +4,17 @@
 
 A GNOME Shell extension that surfaces the cheapest OpenCode Go chat models in the top panel.
 
-Click the panel icon to see a popup with the cheapest chat models ranked by effective price. Among those cheapest N, featured models are shown first and badged, and each row shows your plan's monthly usage allowance. Click a row to copy the model id straight into your opencode config without closing the popup.
+Click the panel icon to see a popup with **FREE** and **NOT FREE** tabs. Each tab lists the cheapest chat models from its group (up to 15 by default, configurable), with featured models first within that tab and your plan's monthly allowance on every row. Click a row to copy the model id straight into your opencode config without closing the popup.
 
 Data comes from the public, key-free endpoint [`GET https://opencode.ai/inference/go/v1/models`](https://opencode.ai/inference/go/v1/models).
 
 ## Features
 
 - Panel indicator with the cheapest model's effective price (optional).
-- Popup with a title, "last updated" timestamp, refresh button, and a **View all models** link to the Go console.
+- Popup with **FREE** / **NOT FREE** tabs, a title, "last updated" timestamp, refresh button, and a **View all models** link to the Go console.
 - Ranking restricted to `type === "chat"` models so embeddings do not crowd the list.
-- Among the cheapest N chat models, `go.featured` models are listed first and marked with a `FEATURED` badge.
+- Each tab shows up to `max-models` (default 15) cheapest entries from its own group.
+- Within each tab, `go.featured` models are listed first and marked with a `FEATURED` badge.
 - Per-model input/output price per 1M tokens and the selected plan's monthly allowance.
 - In-memory cache: a failed refresh keeps the last good list and marks it `STALE`.
 - Short toast after copying a model id to the clipboard.
@@ -64,6 +65,7 @@ gnome-extensions prefs opencode-go-prices@mst-ghi.github.io
 | Action | Result |
 | --- | --- |
 | Click the panel icon | Open/close the popup. |
+| Click **FREE** / **NOT FREE** | Switch between zero-price and paid chat models; the list filters immediately. |
 | Click a model row | Copy the model id to the clipboard and show a `Copied …` toast; the popup stays open. |
 | Click the header refresh button | Force a fetch, bypassing the 60-second anti-spam throttle. |
 | Click **View all models** | Open <https://opencode.ai/console/go> in your default browser. |
@@ -78,7 +80,7 @@ Managed with GSettings under `org.gnome.shell.extensions.opencode-go-prices`:
 | Key | Type | Default | Range / choices | Purpose |
 | --- | --- | --- | --- | --- |
 | `refresh-interval` | int | `30` | 1–720 minutes | Auto-refresh period. |
-| `max-models` | int | `5` | 1–20 | Number of rows in the popup. |
+| `max-models` | int | `15` | 1–20 | Number of rows per tab. |
 | `plan` | string | `go` | `go`, `go-plus`, `go-teams` | Which monthly allowance to display. |
 | `show-price-in-panel` | bool | `false` | — | Show the cheapest effective price next to the icon. |
 | `notifications-enabled` | bool | `false` | — | Notify when the cheapest/featured set changes. |
@@ -97,9 +99,10 @@ The extension fetches the Go model catalog as JSON and:
 
 1. Keeps only `model.type === "chat"` entries (the catalog also contains embedding models).
 2. Computes `effectivePrice = input.price * 0.75 + output.price * 0.25` (input-heavy coding workloads). The weights are constants at the top of `extension.js`.
-3. Sorts all chat models by `effectivePrice` ascending and truncates to `max-models`. Free (`0`-price) models participate and naturally sort to the top; they do not get a separate section.
-4. Within that fixed cheapest-N set only, reorders featured models first, each group still sorted by `effectivePrice` ascending. Featured status never pulls a model into the list that is not already among the cheapest N.
-5. Displays `go.monthly_usage[plan]` from `go`, `go-plus`, or `go-teams`. A `null` allowance renders as `—`.
+3. Splits them into **FREE** (`effectivePrice === 0`) and **NOT FREE** (`effectivePrice > 0`) tabs. Free models no longer compete with paid ones for slots.
+4. For the active tab, sorts by `effectivePrice` ascending and truncates to `max-models` (default 15).
+5. Within that fixed cheapest-N set only, reorders featured models first, each group still sorted by `effectivePrice` ascending. Featured status never pulls a model into the list that is not already among that tab's cheapest N.
+6. Displays `go.monthly_usage[plan]` from `go`, `go-plus`, or `go-teams`. A `null` allowance renders as `—`.
 
 The API also exposes `cost.multipliers` (time-of-day price factors) and `go.limited_regions`; the extension intentionally ignores both. `go.featured` has no end date, so no countdown is implemented.
 

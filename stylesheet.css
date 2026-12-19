@@ -12,6 +12,17 @@
     padding: 0 6px;
 }
 
+.opencode-tab {
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: -st-accent-color;
+}
+
+.opencode-tab-active {
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
+}
+
 .opencode-model-row {
     padding: 6px 12px;
 }

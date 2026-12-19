@@ -14,9 +14,9 @@
       <description>Show the cheapest model's effective price next to the panel icon.</description>
     </key>
     <key name="max-models" type="i">
-      <default>5</default>
+      <default>15</default>
       <range min="1" max="20"/>
-      <summary>Number of models shown</summary>
+      <summary>Number of models shown per tab</summary>
     </key>
     <key name="notifications-enabled" type="b">
       <default>false</default>

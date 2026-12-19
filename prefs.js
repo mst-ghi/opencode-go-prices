@@ -34,7 +34,7 @@ export default class OpenCodePricesPreferences extends ExtensionPreferences {
 
         const countRow = new Adw.SpinRow({
             title: 'Models shown',
-            subtitle: 'How many of the cheapest models to list',
+            subtitle: 'How many of the cheapest models to list per tab',
             adjustment: new Gtk.Adjustment({
                 value: settings.get_int('max-models'),
                 lower: 1,

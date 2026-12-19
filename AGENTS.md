@@ -16,7 +16,7 @@ The former `opencode-gnome-extension-spec.md` was a one-off build spec. Its usef
 
 ## File map
 
-- `extension.js` — indicator, popup model rows, fetch/cache/throttle/stale logic, ranking, notifications, panel label.
+- `extension.js` — indicator, FREE/NOT FREE tabs, popup model rows, fetch/cache/throttle/stale logic, ranking, notifications, panel label.
 - `prefs.js` — `Adw.PreferencesPage` with `SpinRow`, `ComboRow`, `SwitchRow` bound to settings.
 - `metadata.json` — uuid `opencode-go-prices@mst-ghi.github.io`, shell versions, `settings-schema`.
 - `stylesheet.css` — popup and panel styling.
@@ -36,8 +36,8 @@ GET https://opencode.ai/inference/go/v1/models
 - `go.featured` (boolean) is the only highlight signal. There is **no** promotion/expiry/badge/tag/expires field. Do not implement a countdown or fabricate an end date.
 - `cost.multipliers` are time-of-day factors, not dated promotions; intentionally ignored.
 - The catalog contains embedding models (`text-embedding-3-small`, etc.). Always filter `type === "chat"` before ranking.
-- Free models participate in ranking and sort to the top; do not create a separate section.
-- Ranking: pick the N lowest-effective-price chat models first, then reorder only that fixed set so `go.featured` models come first (each group still price-ascending). Featured status never adds a model outside the cheapest N.
+- The popup has FREE (`effectivePrice === 0`) and NOT FREE (`effectivePrice > 0`) tabs; each tab shows up to `max-models` (default 15) chat models.
+- Per-tab ranking: pick that tab's N lowest-effective-price chat models first, then reorder only that fixed set so `go.featured` models come first (each group still price-ascending). Featured status never adds a model outside that tab's cheapest N.
 - Effective price: `input * 0.75 + output * 0.25`, constants at top of `extension.js`.
 - Panel icon is `starred-symbolic`; `tag-outline-symbolic` is not in the default Adwaita symbolic set on GNOME 48.
 
@@ -50,6 +50,7 @@ GET https://opencode.ai/inference/go/v1/models
 - Reuse the cache for non-forced refreshes within `REFETCH_THROTTLE_SECONDS` (60).
 - Keep `rankModels`, `effectivePrice`, `priceText`, and `allowanceText` as small pure helpers so they are easy to test.
 - Wire row clicks through a child `St.Button` `'clicked'` signal, not the `PopupBaseMenuItem` `activate` signal; activating the item closes the popup and hides the copy toast.
+- Tab switches also use `St.Button` `'clicked'` signals and only replace the model section, leaving the header, toast, and footer intact.
 - Do not edit generated files (`schemas/gschemas.compiled`, `*.shell-extension.zip`, `target/`-style artifacts) by hand.
 
 ## Verification gates
