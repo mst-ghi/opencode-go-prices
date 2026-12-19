@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.opencode-go-prices"
+          path="/org/gnome/shell/extensions/opencode-go-prices/">
+    <key name="refresh-interval" type="i">
+      <default>30</default>
+      <range min="1" max="720"/>
+      <summary>Auto-refresh interval in minutes</summary>
+      <description>How often the model list is fetched in the background.</description>
+    </key>
+    <key name="show-price-in-panel" type="b">
+      <default>false</default>
+      <summary>Show cheapest price in the panel</summary>
+      <description>Show the cheapest model's effective price next to the panel icon.</description>
+    </key>
+    <key name="max-models" type="i">
+      <default>5</default>
+      <range min="1" max="20"/>
+      <summary>Number of models shown</summary>
+    </key>
+    <key name="notifications-enabled" type="b">
+      <default>false</default>
+      <summary>Notify on cheapest model change</summary>
+    </key>
+    <key name="plan" type="s">
+      <default>'go'</default>
+      <choices>
+        <choice value='go'/>
+        <choice value='go-plus'/>
+        <choice value='go-teams'/>
+      </choices>
+      <summary>Plan whose monthly usage allowance is shown</summary>
+    </key>
+  </schema>
+</schemalist>

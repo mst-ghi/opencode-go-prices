@@ -1,0 +1,9 @@
+{
+  "uuid": "opencode-go-prices@mst-ghi.github.io",
+  "name": "OpenCode Prices",
+  "description": "Shows the cheapest OpenCode Go models in the top panel, with active promotions highlighted first.",
+  "version": 1,
+  "shell-version": ["46", "47", "48", "49"],
+  "url": "https://github.com/mst-ghi/opencode-go-prices",
+  "settings-schema": "org.gnome.shell.extensions.opencode-go-prices"
+}
